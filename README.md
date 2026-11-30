@@ -25,6 +25,7 @@ npm test           # headless geometry checks on every generator
 | Buildings (17) | Cottage, Shed, Tavern, Manor, Barn, Chapel, Tower, Watchtower, Lighthouse, Windmill, Gatehouse, Market Stall, Tent, Well, Stone Bridge, Fence, Wall Segment | Bottom-centre (y = 0) |
 | Terrain (19) | Oak, Pine, Birch, Palm, Dead Tree, Bush, Cactus, Stump, Fallen Log, Boulder, Cliff Columns, Rock Arch, Ruin Pillar, Stalagmites, Crystals, Mushrooms, Grass Tuft, Flower Patch, Ground Tile | Bottom-centre (y = 0); tile edges are flat so tiles snap seamlessly |
 | Characters (5) | Male, Female, Male Brute, Dwarf, Elf (hair, beard, outfit, pose, build, height sliders) | Feet-centre, y = 0, facing +Z |
+| Scene (3) | Village Valley, Wilderness, Ancient Ruins — a full diorama (heightfield terrain, pond, path, village, trees, rocks, flora) assembled from the other generators, with sky, fog, sun and shadows (day / golden hour / dusk / night) | Scene centre, ground level |
 
 ## Export
 * **Download .GLB** exports only the asset group (never lights, grid, wireframe or the humanoid reference).
