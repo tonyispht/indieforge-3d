@@ -3,11 +3,17 @@
 Client-side procedural 3D asset generator (Vite + vanilla JS + Three.js) that exports game-ready `.GLB` files.
 No backend, no paid APIs, no textures: host the `dist/` folder anywhere static (GitHub Pages, Cloudflare Pages, Itch.io HTML5).
 
+## Don't want to build it? Get the ready-to-run offline package
+IndieForge 3D is free and open source (MIT). If you'd rather skip Node, npm and the terminal, the **offline package** is a single `index.html` you double-click to run: no install, no server, no internet. Buying it supports development and includes free updates for the 1.x version.
+Get it on **itch.io**: _link coming soon_ (also buildable yourself: `npm run build:offline` produces `dist-offline/index.html`).
+Free hosted version: https://tonyispht.github.io/indieforge-3d/
+
 ## Run
 ```bash
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # static site in dist/  (relative base, works from any sub-path)
+npm run build:offline  # single self-contained dist-offline/index.html (works from file://)
 npm test           # headless geometry checks on every generator
 ```
 
@@ -30,3 +36,6 @@ Each file in `src/generators/` default-exports `{ id, label, subtypes, params, s
 `generate` receives `{ subtype, p, rng, noise, mats, flat }` and returns a `THREE.Group` built with the `Builder` from `src/utils.js` (`b.box/cyl/…`, `loft`, `patch`, `tube`, `lathe`, then `b.finish(mats, …)`). Register it in `src/generators/index.js`.
 
 Controls: orbit with mouse, `F` frames the asset.
+
+## License
+MIT, see [LICENSE](LICENSE). Generated `.glb` assets are yours to use in any project, commercial or not.
