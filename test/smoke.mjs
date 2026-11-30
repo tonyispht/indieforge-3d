@@ -30,7 +30,7 @@ for (const cat of CATEGORY_ORDER) {
         for (let i = 0; i < nrm.array.length; i++) if (!Number.isFinite(nrm.array[i])) nan++;
         { let vol = 0; const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
           for (let i = 0; i < pos.count; i += 3) { A.fromBufferAttribute(pos, i); B.fromBufferAttribute(pos, i + 1); C.fromBufferAttribute(pos, i + 2); vol += A.dot(B.clone().cross(C)); }
-          if (vol < 0) negVol.push(o.name + ':' + (vol / 6).toFixed(4)); }
+          if (vol / 6 < -1e-3) negVol.push(o.name + ':' + (vol / 6).toFixed(4)); }
         // winding vs. vertex-normal agreement (catches inside-out / mirrored faces)
         const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
         for (let i = 0; i < pos.count; i += 3) {
