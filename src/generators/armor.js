@@ -1,8 +1,12 @@
 // Armor: pauldrons, helmets, shields, chestplates.
 // Origin = humanoid space (feet-centre, y = 0, character faces +Z, left = +X, 1.8 m tall).
 import * as THREE from 'three';
-import { Builder, patch, tube, loft, xf, V, DEG, lerp, clamp, smoothstep } from '../utils.js';
+import { Builder, patch, tube, loft, lathe, xf, V, DEG, lerp, clamp, smoothstep } from '../utils.js';
 
+const HELMS = ['helmet', 'greathelm', 'kettlehat', 'viking', 'knighthelm', 'wingedhelm'];
+const SHIELDS = ['shield', 'roundshield', 'buckler', 'kiteshield', 'towershield'];
+const BASE = { greathelm: 'helmet', kettlehat: 'helmet', viking: 'helmet', knighthelm: 'helmet', wingedhelm: 'helmet', roundshield: 'shield', buckler: 'shield', kiteshield: 'shield', towershield: 'shield' };
+const PAIRED = ['pauldron', 'vambrace', 'gauntlet', 'greave', 'poleyn'];
 const CRESTS = [['none', 'None'], ['ridge', 'Ridge Fin'], ['spike', 'Spike'], ['horns', 'Horns'], ['plume', 'Plume'], ['wings', 'Wings']];
 
 export default {
@@ -12,35 +16,60 @@ export default {
   reference: 'overlay',
   facetedDefault: false,
   slotLabels: ['Plate', 'Leather & Cloth', 'Trim & Rivets', 'Gem & Crest'],
-  subtypes: [['pauldron', 'Pauldron'], ['helmet', 'Helmet'], ['shield', 'Shield'], ['chestplate', 'Chestplate']],
+  subtypes: [
+    ['chestplate', 'Chestplate'], ['pauldron', 'Pauldrons'], ['helmet', 'Helmet'], ['greathelm', 'Great Helm'], ['kettlehat', 'Kettle Hat'],
+    ['viking', 'Horned Helm'], ['knighthelm', 'Plumed Knight Helm'], ['wingedhelm', 'Winged Helm'], ['crown', 'Crown'],
+    ['shield', 'Heater Shield'], ['roundshield', 'Round Shield'], ['buckler', 'Buckler'], ['kiteshield', 'Kite Shield'], ['towershield', 'Tower Shield'],
+    ['gorget', 'Gorget'], ['vambrace', 'Vambraces'], ['gauntlet', 'Gauntlets'], ['tassets', 'Tassets / Fauld'], ['greave', 'Greaves'], ['poleyn', 'Knee Cops'],
+    ['fullset', 'Full Plate Set'],
+  ],
   params: [
-    { key: 'size', label: 'Fit Scale', min: 0.8, max: 1.5, step: 0.01, def: 1 },
+    { key: 'size', label: 'Fit Scale', min: 0.4, max: 1.6, step: 0.01, def: 1 },
     { key: 'curvature', label: 'Curvature', min: 0, max: 1, step: 0.01, def: 0.6 },
-    { key: 'layers', label: 'Layered Plates', min: 1, max: 6, step: 1, def: 3, for: ['pauldron', 'chestplate'] },
+    { key: 'layers', label: 'Layered Plates', min: 1, max: 6, step: 1, def: 3, for: ['pauldron', 'chestplate', 'fullset'] },
     { key: 'trim', label: 'Trim Width', min: 0, max: 0.04, step: 0.001, def: 0.016 },
     { key: 'rivets', label: 'Rivets / Studs', min: 0, max: 40, step: 1, def: 14 },
-    { key: 'crest', label: 'Crest', type: 'select', def: 'none', options: CRESTS, for: ['pauldron', 'helmet', 'shield'] },
-    { key: 'spikes', label: 'Spike Length', min: 0, max: 1, step: 0.01, def: 0.3, for: ['pauldron', 'shield', 'helmet'] },
-    { key: 'faceOpen', label: 'Face Opening', min: 0, max: 1, step: 0.01, def: 0.5, for: ['helmet'] },
-    { key: 'shieldShape', label: 'Shield Shape', type: 'select', def: 'heater', for: ['shield'],
+    { key: 'crest', label: 'Crest', type: 'select', def: 'none', options: CRESTS, for: ['pauldron', 'crown', ...HELMS, ...SHIELDS, 'fullset'] },
+    { key: 'spikes', label: 'Spike Length', min: 0, max: 1, step: 0.01, def: 0.3, for: ['pauldron', 'crown', 'gauntlet', ...SHIELDS, ...HELMS] },
+    { key: 'faceOpen', label: 'Face Opening', min: 0, max: 1, step: 0.01, def: 0.5, for: HELMS },
+    { key: 'shieldShape', label: 'Shield Shape', type: 'select', def: 'heater', for: SHIELDS,
       options: [['round', 'Round'], ['heater', 'Heater'], ['kite', 'Kite'], ['tower', 'Tower']] },
-    { key: 'emblem', label: 'Emblem', type: 'select', def: 'cross', for: ['shield'],
+    { key: 'emblem', label: 'Emblem', type: 'select', def: 'cross', for: SHIELDS,
       options: [['none', 'None'], ['cross', 'Cross'], ['saltire', 'Saltire'], ['spokes', 'Six Spokes']] },
-    { key: 'keel', label: 'Breastplate Keel Ridge', min: 0, max: 1, step: 0.01, def: 0.4, for: ['chestplate'] },
+    { key: 'keel', label: 'Breastplate Keel Ridge', min: 0, max: 1, step: 0.01, def: 0.4, for: ['chestplate', 'fullset'] },
     { key: 'thickness', label: 'Plate Thickness', min: 0.004, max: 0.04, step: 0.001, def: 0.014, advanced: true },
-    { key: 'pair', label: 'Mirrored Pair', type: 'toggle', def: 1, advanced: true, for: ['pauldron'] },
+    { key: 'pair', label: 'Mirrored Pair', type: 'toggle', def: 1, advanced: true, for: PAIRED },
     { key: 'gem', label: 'Gemstone', type: 'toggle', def: 1, advanced: true },
   ],
   subtypeDefaults: {
     pauldron: { size: 1, layers: 3, curvature: 0.6, rivets: 14, crest: 'none', spikes: 0.3 },
     helmet: { size: 1, curvature: 0.7, rivets: 10, crest: 'ridge', spikes: 0.3, faceOpen: 0.5 },
     shield: { size: 1, curvature: 0.5, rivets: 16, crest: 'none', spikes: 0.3, shieldShape: 'heater' },
+    greathelm: { curvature: 0.5, rivets: 14, crest: 'ridge', spikes: 0, faceOpen: 0.05 },
+    kettlehat: { curvature: 0.25, rivets: 8, crest: 'none', spikes: 0, faceOpen: 1 },
+    viking: { curvature: 0.8, rivets: 10, crest: 'horns', spikes: 0.5, faceOpen: 0.9 },
+    knighthelm: { curvature: 0.7, rivets: 10, crest: 'plume', spikes: 0, faceOpen: 0.35 },
+    wingedhelm: { curvature: 0.75, rivets: 8, crest: 'wings', spikes: 0.2, faceOpen: 0.7 },
+    crown: { size: 1, rivets: 0, spikes: 0.5, crest: 'spike', layers: 1 },
+    roundshield: { shieldShape: 'round', emblem: 'spokes', curvature: 0.6 },
+    buckler: { shieldShape: 'round', size: 0.5, curvature: 0.7, emblem: 'none', rivets: 8, spikes: 0.4 },
+    kiteshield: { shieldShape: 'kite', emblem: 'saltire' },
+    towershield: { shieldShape: 'tower', emblem: 'cross', size: 1.05, curvature: 0.35 },
+    gorget: { curvature: 0.5, layers: 3 },
+    vambrace: { curvature: 0.5, layers: 3, rivets: 8 },
+    gauntlet: { curvature: 0.5, rivets: 8, spikes: 0.2 },
+    tassets: { layers: 4, curvature: 0.5, rivets: 10 },
+    greave: { curvature: 0.5, rivets: 8 },
+    poleyn: { curvature: 0.6, spikes: 0.3, rivets: 6 },
+    fullset: { layers: 3, curvature: 0.6, rivets: 10, crest: 'ridge' },
     chestplate: { size: 1, layers: 4, curvature: 0.6, rivets: 18, keel: 0.4 },
   },
 
   generate({ subtype, p, rng, mats, flat }) {
     const b = new Builder();
-    ({ pauldron, helmet, shield, chestplate }[subtype] || pauldron)(b, p, rng);
+    const base = BASE[subtype] || subtype;
+    const fn = { pauldron, helmet, shield, chestplate, ...EXTRA }[base] || pauldron;
+    fn(b, { ...p, __sub: subtype }, rng);
     return b.finish(mats, { flat, name: `Armor_${subtype}` });
   },
 };
@@ -368,3 +397,151 @@ function chestplate(b, p, rng) {
   }
   if (p.gem) b.octa('m3', 0.026 * s, [0, 1.36, rzAt(1.36) * (1 + p.keel * 0.16) + 0.012], [1, 1.3, 0.55]);
 }
+
+/* ================================================================ extra armor builders */
+const TAU = Math.PI * 2;
+// rotate a builder part about Y for left/right placement helpers
+const mirror = (b, part, m = new THREE.Matrix4()) => { b.addBuilder(part, m); b.addBuilder(part, new THREE.Matrix4().makeScale(-1, 1, 1).multiply(m)); };
+const place = (b, part, pair) => { if (pair) mirror(b, part); else b.addBuilder(part); };
+
+// stacked plate cylinder: profile of [y, radiusX, radiusZ]; made of a loft with end caps
+function plateTube(rings, th, mat = 'm0', seg = 14) {
+  const part = new Builder();
+  const rs = rings.map(([y, rx, rz, cx = 0, cz = 0]) => {
+    const r = [];
+    for (let i = 0; i < seg; i++) { const a = (i / seg) * TAU; r.push(V(cx + Math.cos(a) * rx, y, cz + Math.sin(a) * rz)); }
+    return r;
+  });
+  part.add(loft(rs, { caps: [true, true], smooth: true }), mat);
+  return part;
+}
+const ringTrim = (part, y, rx, rz, th, cx = 0, cz = 0, mat = 'm2', seg = 14) => {
+  part.add(new THREE.TorusGeometry(1, th, 4, seg), mat, xf([cx, y, cz], [Math.PI / 2, 0, 0], [rx, rz, 1]));
+};
+
+function vambrace(b, p, rng) {
+  const s = p.size, part = new Builder();
+  // forearm from elbow (0.31,1.12) to wrist (0.38,0.86), slightly tilted outward
+  const L = 0.26 * s, tilt = 0.16;
+  const rings = [];
+  for (let i = 0; i <= 5; i++) { const t = i / 5, r = lerp(0.062, 0.045, t) * s + 0.012; rings.push([-L / 2 + t * L, r * 1.0, r * 0.95]); }
+  const piece = plateTube(rings, p.thickness);
+  ringTrim(piece, L / 2 + 0.002, 0.058 * s, 0.054 * s, 0.008, 0, 0, 'm2');
+  ringTrim(piece, -L / 2 - 0.002, 0.076 * s, 0.072 * s, 0.01, 0, 0, 'm2');
+  const n = Math.round(p.layers);
+  for (let k = 1; k < n; k++) { const t = k / n, y = -L / 2 + t * L, r = lerp(0.062, 0.045, t) * s + 0.016; ringTrim(piece, y, r, r * 0.97, 0.006, 0, 0, 'm0'); }
+  piece.add && 0;
+  for (let i = 0; i < Math.min(p.rivets, 8); i++) { const a = (i / Math.min(p.rivets, 8)) * TAU; piece.ico('m2', 0.007, 0, [Math.cos(a) * 0.075 * s, -L / 2 + 0.01, Math.sin(a) * 0.072 * s]); }
+  if (p.gem) piece.octa('m3', 0.014, [0, 0.0, 0.058 * s], [1, 1.4, 0.6]);
+  b.addBuilder(piece, xf([0.355 * s, 0.99, 0.02], [0, 0, tilt]));
+  if (p.pair) b.addBuilder(piece, xf([-0.355 * s, 0.99, 0.02], [0, 0, -tilt]));
+}
+
+function gauntlet(b, p, rng) {
+  const s = p.size, part = new Builder();
+  // cuff + back-of-hand plate + finger segments, hand hangs at ~ (0.395, 0.8, 0.03)
+  const cuff = plateTube([[0.0, 0.048 * s, 0.046 * s], [0.07 * s, 0.056 * s, 0.054 * s], [0.12 * s, 0.07 * s, 0.062 * s]], p.thickness);
+  part.addBuilder(cuff, xf([0, 0.045, 0]));
+  ringTrim(part, 0.165 * s, 0.07 * s, 0.062 * s, 0.008, 0, 0, 'm2');
+  part.box('m0', [0.082 * s, 0.1 * s, 0.026 * s], [0, 0.0, 0.034 * s], [0.1, 0, 0]);
+  for (let f = 0; f < 4; f++) {
+    const x = (f - 1.5) * 0.02 * s;
+    for (let k = 0; k < 3; k++) part.box('m0', [0.017 * s, 0.032 * s, 0.014 * s], [x, -0.065 * s - k * 0.03 * s, 0.04 * s - k * 0.002]);
+    if (p.spikes > 0.5) part.cone('m2', 0.007, 0.02 * p.spikes, 4, [x, -0.065 * s - 3 * 0.03 * s - 0.01, 0.04 * s]);
+  }
+  part.box('m0', [0.017 * s, 0.05 * s, 0.016 * s], [0.052 * s, -0.03 * s, 0.03 * s], [0, 0, -0.5]);
+  ringTrim(part, 0.0, 0.045 * s, 0.043 * s, 0.006, 0, 0, 'm1');
+  if (p.gem) part.octa('m3', 0.011, [0, 0.0, 0.052 * s], [1, 1.3, 0.6]);
+  const m = xf([0.395 * s, 0.785, 0.03], [0.05, 0, 0.16]);
+  const pair = p.pair;
+  b.addBuilder(part, m);
+  if (pair) b.addBuilder(part, new THREE.Matrix4().makeScale(-1, 1, 1).multiply(m));
+}
+
+function greave(b, p, rng) {
+  const s = p.size, part = new Builder();
+  const L = 0.4 * s, rings = [];
+  for (let i = 0; i <= 6; i++) { const t = i / 6, r = lerp(0.075, 0.055, t) * s + 0.014; rings.push([-L / 2 + t * L, r * 1.05, r * 1.0 + 0.004 * (1 - t)]); }
+  const piece = plateTube(rings, p.thickness);
+  piece.box('m0', [0.07 * s, L * 0.95, 0.018], [0, 0, 0.075 * s], [0.0, 0, 0]);
+  ringTrim(piece, L / 2, 0.092 * s, 0.09 * s, 0.01, 0, 0, 'm2');
+  ringTrim(piece, -L / 2, 0.066 * s, 0.065 * s, 0.009, 0, 0, 'm2');
+  for (let i = 0; i < 3; i++) piece.box('m2', [0.016, 0.016, 0.01], [0, -L * 0.3 + i * L * 0.3, 0.088 * s]);
+  // sabaton (foot)
+  piece.box('m0', [0.1 * s, 0.05 * s, 0.22 * s], [0, -L / 2 - 0.095 * s, 0.06 * s]);
+  piece.cone('m0', 0.05 * s, 0.08 * s, 6, [0, -L / 2 - 0.1 * s, 0.2 * s], [Math.PI / 2, 0, 0]);
+  if (p.gem) piece.octa('m3', 0.013, [0, L / 2 - 0.01, 0.092 * s], [1, 1.2, 0.6]);
+  const m = xf([0.095 * s, 0.315, 0]);
+  b.addBuilder(piece, m);
+  if (p.pair) b.addBuilder(piece, new THREE.Matrix4().makeScale(-1, 1, 1).multiply(m));
+}
+
+function poleyn(b, p, rng) {
+  const s = p.size, part = new Builder();
+  part.add(new THREE.SphereGeometry(0.065 * s, 10, 8, 0, TAU, 0, Math.PI * 0.55), 'm0', xf([0, 0, 0.0], [Math.PI / 2, 0, 0], [1, 1, 0.8]));
+  part.cone('m2', 0.02 * s, 0.04 * s * (0.4 + p.spikes * 1.6), 6, [0, 0, 0.066 * s + 0.01], [Math.PI / 2, 0, 0]);
+  ringTrim(part, 0.0, 0.07 * s, 0.07 * s, 0.006, 0, 0, 'm2');
+  part.box('m1', [0.1 * s, 0.03, 0.1 * s], [0, 0.065 * s, 0.0]);
+  part.box('m1', [0.1 * s, 0.03, 0.1 * s], [0, -0.065 * s, 0.0]);
+  const m = xf([0.095 * s, 0.47, 0.055 * s], [0, 0, 0]);
+  b.addBuilder(part, m);
+  if (p.pair) b.addBuilder(part, new THREE.Matrix4().makeScale(-1, 1, 1).multiply(m));
+}
+
+function gorget(b, p, rng) {
+  const s = p.size, n = Math.max(2, Math.round(p.layers));
+  for (let k = 0; k < n; k++) {
+    const y = 1.53 - k * 0.028, r = (0.075 + k * 0.026) * s;
+    b.add(lathe([[r * 0.95, y - 0.02], [r, y], [r * 1.02, y + 0.012], [r * 0.9, y + 0.026]], 16, true), k % 2 ? 'm0' : 'm0');
+    b.add(new THREE.TorusGeometry(r * 1.0, 0.006, 4, 16), 'm2', xf([0, y + 0.012, 0], [Math.PI / 2, 0, 0], [1, 0.88, 1]));
+  }
+  const ry = 1.53 + 0.03;
+  b.add(lathe([[0.062 * s, ry - 0.01], [0.078 * s, ry + 0.03], [0.07 * s, ry + 0.05]], 16, true), 'm1');
+  for (const sx of [-1, 1]) for (let r = 0; r < Math.min(3, Math.round(p.rivets / 4)); r++) b.ico('m2', 0.006, 0, [sx * (0.07 + r * 0.02) * s, 1.46 - r * 0.012, 0.05 * s]);
+  if (p.gem) b.octa('m3', 0.016, [0, 1.46, 0.12 * s], [1, 1.2, 0.6]);
+}
+
+function tassets(b, p, rng) {
+  const s = p.size, n = Math.max(2, Math.round(p.layers)), segs = 18;
+  for (let k = 0; k < n; k++) {
+    const y = 1.02 - k * 0.06, rx = (0.205 + k * 0.012) * s, rz = (0.135 + k * 0.012) * s;
+    const geo = new THREE.CylinderGeometry(rx * 0.97, rx, 0.075, segs, 1, true, 0, TAU);
+    // flare skirt: keep a clean solid shell by lofting rings
+    const rings = [];
+    for (const yy of [y + 0.034, y - 0.034]) { const r = []; for (let i = 0; i < segs; i++) { const a = (i / segs) * TAU; r.push(V(Math.sin(a) * (yy > y ? rx * 0.97 : rx * 1.02), yy, Math.cos(a) * (yy > y ? rz * 0.97 : rz * 1.02))); } rings.push(r); }
+    b.add(loft(rings, { caps: [true, true], smooth: true }), 'm0');
+    b.add(new THREE.TorusGeometry(1, 0.005, 4, segs), 'm2', xf([0, y - 0.034, 0], [Math.PI / 2, 0, 0], [rx * 1.02, rz * 1.02, 1]));
+    for (const sx of [-1, 1]) { const a = sx * (0.9 + k * 0.1); b.ico('m2', 0.006, 0, [Math.sin(a) * rx, y, Math.cos(a) * rz]); }
+  }
+  b.box('m1', [0.44 * s, 0.07, 0.3 * s], [0, 1.08, 0], [0, 0, 0]);
+  b.box('m2', [0.1 * s, 0.075, 0.02], [0, 1.08, 0.16 * s]);
+  if (p.gem) b.octa('m3', 0.018, [0, 1.08, 0.17 * s], [1, 1, 0.6]);
+}
+
+function crown(b, p, rng) {
+  const n = Math.max(3, Math.round(p.layers * 2 + 4)), R = 0.108 * p.size, y0 = 1.77;
+  b.add(lathe([[R, y0 - 0.02], [R * 1.04, y0], [R * 1.04, y0 + 0.035], [R, y0 + 0.04]], 24, true), 'm0');
+  b.add(new THREE.TorusGeometry(R * 1.04, 0.005, 4, 24), 'm2', xf([0, y0 + 0.002, 0], [Math.PI / 2, 0, 0]));
+  b.add(new THREE.TorusGeometry(R * 1.04, 0.005, 4, 24), 'm2', xf([0, y0 + 0.036, 0], [Math.PI / 2, 0, 0]));
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU, x = Math.sin(a) * R * 1.02, z = Math.cos(a) * R * 1.02, tall = 0.04 + p.spikes * 0.07 * (i % 2 ? 0.7 : 1);
+    b.cone('m0', 0.017, tall, 4, [x, y0 + 0.04 + tall / 2, z], [0, -a, 0]);
+    b.ico(i % 2 ? 'm2' : 'm3', 0.009, 0, [x, y0 + 0.04 + tall, z]);
+  }
+  if (p.gem) b.octa('m3', 0.016, [0, y0 + 0.02, R * 1.06], [1, 1.2, 0.5]);
+}
+
+function fullset(b, p, rng) {
+  const sub = { ...p, __sub: 'x' };
+  chestplate(b, { ...p, layers: Math.max(3, p.layers) }, rng);
+  pauldron(b, { ...p, pair: 1, rivets: 8 }, rng);
+  helmet(b, { ...p, crest: p.crest, faceOpen: 0.4 }, rng);
+  gorget(b, { ...p, layers: 3 }, rng);
+  tassets(b, { ...p, layers: 3 }, rng);
+  vambrace(b, { ...p, pair: 1 }, rng);
+  gauntlet(b, { ...p, pair: 1, spikes: 0 }, rng);
+  greave(b, { ...p, pair: 1 }, rng);
+  poleyn(b, { ...p, pair: 1, spikes: 0.2 }, rng);
+}
+
+const EXTRA = { vambrace, gauntlet, greave, poleyn, gorget, tassets, crown, fullset };

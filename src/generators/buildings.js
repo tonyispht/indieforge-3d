@@ -3,8 +3,11 @@
 import * as THREE from 'three';
 import { Builder, tube, lathe, xf, V, DEG, lerp, clamp } from '../utils.js';
 
-const COT = ['cottage'];
-const COT_TOWER = ['cottage', 'tower'];
+const COT = ['cottage', 'tavern', 'manor', 'shed'];
+const COT_TOWER = [...COT, 'tower', 'watchtower'];
+const ROOFED = [...COT_TOWER, 'stall', 'barn', 'chapel', 'gatehouse'];
+const EXTRA_KEYS = ['barn', 'windmill', 'gatehouse', 'well', 'bridge', 'chapel', 'tent', 'fence', 'watchtower', 'lighthouse'];
+const BASE = { tavern: 'cottage', manor: 'cottage', shed: 'cottage' };
 
 export default {
   id: 'buildings',
@@ -13,28 +16,45 @@ export default {
   reference: 'beside',
   facetedDefault: true,
   slotLabels: ['Walls', 'Roof / Awning', 'Timber & Doors', 'Stone & Trim'],
-  subtypes: [['cottage', 'Cottage'], ['tower', 'Tower'], ['stall', 'Market Stall'], ['wall', 'Wall Segment']],
+  subtypes: [
+    ['cottage', 'Cottage'], ['shed', 'Shed / Hut'], ['tavern', 'Tavern / Inn'], ['manor', 'Manor House'], ['barn', 'Barn'], ['chapel', 'Chapel'],
+    ['tower', 'Tower'], ['watchtower', 'Wooden Watchtower'], ['lighthouse', 'Lighthouse'], ['windmill', 'Windmill'], ['gatehouse', 'Gatehouse'],
+    ['stall', 'Market Stall'], ['tent', 'Tent'], ['well', 'Stone Well'], ['bridge', 'Stone Bridge'], ['fence', 'Fence Section'], ['wall', 'Wall Segment'],
+  ],
   params: [
-    { key: 'width', label: 'Footprint Width (m)', min: 1.5, max: 16, step: 0.1, def: 6 },
-    { key: 'depth', label: 'Footprint Depth (m)', min: 1.5, max: 16, step: 0.1, def: 5, for: ['cottage', 'stall', 'wall'] },
-    { key: 'stories', label: 'Story Count', min: 1, max: 6, step: 1, def: 2, for: COT_TOWER },
-    { key: 'storyHeight', label: 'Story Height (m)', min: 2.2, max: 4, step: 0.05, def: 2.7, for: [...COT_TOWER, 'wall'] },
-    { key: 'roofPitch', label: 'Roof Pitch (deg)', min: 10, max: 75, step: 1, def: 42, for: [...COT_TOWER, 'stall'] },
-    { key: 'overhang', label: 'Roof Overhang (m)', min: 0, max: 1.4, step: 0.02, def: 0.5, for: [...COT_TOWER, 'stall'] },
+    { key: 'width', label: 'Footprint Width (m)', min: 1.0, max: 24, step: 0.1, def: 6 },
+    { key: 'depth', label: 'Footprint Depth (m)', min: 1.0, max: 24, step: 0.1, def: 5, for: [...COT, 'stall', 'wall', 'barn', 'chapel', 'gatehouse', 'bridge', 'tent', 'fence'] },
+    { key: 'stories', label: 'Story Count', min: 1, max: 8, step: 1, def: 2, for: [...COT_TOWER, 'lighthouse', 'windmill'] },
+    { key: 'storyHeight', label: 'Story Height (m)', min: 2.2, max: 4, step: 0.05, def: 2.7, for: [...COT_TOWER, 'wall', 'barn', 'chapel', 'gatehouse', 'windmill', 'lighthouse'] },
+    { key: 'roofPitch', label: 'Roof Pitch (deg)', min: 10, max: 75, step: 1, def: 42, for: ROOFED },
+    { key: 'overhang', label: 'Roof Overhang (m)', min: 0, max: 1.4, step: 0.02, def: 0.5, for: ROOFED },
     { key: 'timber', label: 'Timber Framing', min: 0, max: 1, step: 0.01, def: 0.7, for: COT_TOWER },
     { key: 'jetty', label: 'Upper-Storey Jetty (m)', min: 0, max: 0.8, step: 0.02, def: 0.3, for: COT },
     { key: 'windows', label: 'Windows per Story', min: 0, max: 5, step: 1, def: 2, for: COT_TOWER },
     { key: 'chimney', label: 'Chimney Position (-1 off)', min: -1, max: 1, step: 0.05, def: 0.55, for: COT },
-    { key: 'sides', label: 'Tower Sides', min: 4, max: 12, step: 1, def: 8, for: ['tower'] },
+    { key: 'sides', label: 'Tower Sides', min: 4, max: 12, step: 1, def: 8, for: ['tower', 'lighthouse', 'windmill', 'well'] },
     { key: 'towerTop', label: 'Tower Top', type: 'select', def: 'cone', for: ['tower'],
       options: [['cone', 'Conical Roof'], ['battlement', 'Battlements'], ['flat', 'Flat']] },
     { key: 'stripes', label: 'Awning Stripes', min: 2, max: 12, step: 1, def: 6, for: ['stall'] },
-    { key: 'height', label: 'Stall / Wall Height (m)', min: 1.8, max: 8, step: 0.1, def: 2.3, for: ['stall', 'wall'] },
-    { key: 'props', label: 'Crates & Barrels / Buttresses', min: 0, max: 8, step: 1, def: 3, for: ['stall', 'wall'], advanced: true },
+    { key: 'height', label: 'Stall / Wall Height (m)', min: 0.6, max: 14, step: 0.1, def: 2.3, for: ['stall', 'wall', 'fence', 'tent', 'well', 'bridge', 'lighthouse', 'windmill', 'watchtower'] },
+    { key: 'props', label: 'Crates & Barrels / Buttresses', min: 0, max: 8, step: 1, def: 3, for: ['stall', 'wall', 'barn', 'tavern'], advanced: true },
     { key: 'battlements', label: 'Battlements', type: 'toggle', def: 1, for: ['wall'], advanced: true },
   ],
   subtypeDefaults: {
     cottage: {},
+    shed: { width: 2.6, depth: 2.4, stories: 1, storyHeight: 2.3, roofPitch: 30, overhang: 0.3, windows: 1, timber: 0.4, jetty: 0, chimney: -1 },
+    tavern: { width: 10, depth: 6.5, stories: 3, storyHeight: 2.8, roofPitch: 45, windows: 3, timber: 0.9, jetty: 0.4, chimney: 0.7, props: 3 },
+    manor: { width: 14, depth: 8, stories: 3, storyHeight: 3.1, roofPitch: 38, overhang: 0.7, windows: 5, timber: 0.2, jetty: 0, chimney: 0.6 },
+    barn: { width: 9, depth: 6, storyHeight: 4, roofPitch: 30, overhang: 0.5, props: 3 },
+    chapel: { width: 5, depth: 9, storyHeight: 4, roofPitch: 48, overhang: 0.35 },
+    watchtower: { width: 3, stories: 2, storyHeight: 3, height: 7, roofPitch: 40, overhang: 0.6, windows: 0 },
+    lighthouse: { width: 4.5, storyHeight: 3, stories: 5, sides: 12 },
+    windmill: { width: 4.5, storyHeight: 3.2, stories: 3, sides: 8 },
+    gatehouse: { width: 9, depth: 4, storyHeight: 3.2, roofPitch: 30, overhang: 0.3 },
+    tent: { width: 4, depth: 5, height: 2.6 },
+    well: { width: 1.8, height: 2.2, sides: 10 },
+    bridge: { width: 3, depth: 10, height: 1.2 },
+    fence: { width: 6, depth: 0.15, height: 1.1 },
     tower: { width: 4.5, stories: 4, storyHeight: 3, roofPitch: 55, overhang: 0.45, windows: 1, timber: 0.2 },
     stall: { width: 3, depth: 2, height: 2.4, roofPitch: 22, overhang: 0.35, stripes: 6, props: 3 },
     wall: { width: 8, depth: 1, height: 4.5, storyHeight: 3, props: 3 },
@@ -42,7 +62,8 @@ export default {
 
   generate({ subtype, p, rng, mats, flat }) {
     const b = new Builder();
-    ({ cottage, tower, stall, wall }[subtype] || cottage)(b, p, rng);
+    const fn = { cottage, tower, stall, wall, ...EXTRA }[subtype] || cottage;
+    fn(b, p, rng, subtype);
     return b.finish(mats, { flat, pivot: 'bottom', name: `Building_${subtype}` });
   },
 };
@@ -343,3 +364,178 @@ function wall(b, p, rng) {
     b.add(new THREE.CylinderGeometry(0.26, 0.4, H * 0.8, 4), 'm3', xf([x, H * 0.4, T / 2 + 0.2], [0, Math.PI / 4, 0], [1, 1, 0.9]));
   }
 }
+
+/* ================================================================ extra building builders */
+const TAU = Math.PI * 2;
+const lat = (b, w, h, d) => { b.box('m2', [w, 0.1, 0.1], [0, h, d]); };
+
+function box4(b, w, d, y0, h, mat = 'm0') { b.box(mat, [w, h, d], [0, y0 + h / 2, 0]); }
+
+function barn(b, p) {
+  const w = p.width, d = p.depth, h = p.storyHeight;
+  b.box('m3', [w + 0.3, 0.4, d + 0.3], [0, 0.2, 0]);
+  b.box('m0', [w, h, d], [0, 0.4 + h / 2, 0]);
+  for (let i = 0; i <= 5; i++) { const x = -w / 2 + (w * i) / 5; b.box('m2', [0.14, h, 0.1], [x, 0.4 + h / 2, d / 2 + 0.05]); b.box('m2', [0.14, h, 0.1], [x, 0.4 + h / 2, -d / 2 - 0.05]); }
+  addGableRoof(b, w, d, 0.4 + h, p.roofPitch, p.overhang);
+  const dw = Math.min(3.2, w * 0.4), dh = Math.min(h * 0.9, 3.4);
+  for (const s of [-1, 1]) b.box('m2', [dw / 2, dh, 0.1], [s * dw / 4, 0.4 + dh / 2, d / 2 + 0.07]);
+  b.box('m3', [dw + 0.3, 0.14, 0.16], [0, 0.4 + dh + 0.07, d / 2 + 0.09]);
+  b.box('m3', [dw * 0.9, dh * 0.1, 0.05], [0, 0.4 + dh * 0.5, d / 2 + 0.15], [0, 0, 0.7]);
+  b.box('m3', [dw * 0.9, dh * 0.1, 0.05], [0, 0.4 + dh * 0.5, d / 2 + 0.15], [0, 0, -0.7]);
+  b.box('m2', [1.0, 0.8, 0.1], [0, 0.4 + h + 0.7, d / 2 + 0.08]); // hayloft
+  for (let i = 0; i < p.props; i++) { const x = w / 2 + 0.6, z = -d / 2 + (d * (i + 0.5)) / Math.max(1, p.props); b.cyl('m2', 0.35, 0.35, 0.9, 10, [x, 0.45, z]); b.cyl('m3', 0.36, 0.36, 0.06, 10, [x, 0.3, z]); b.cyl('m3', 0.36, 0.36, 0.06, 10, [x, 0.65, z]); }
+}
+
+function chapel(b, p) {
+  const w = p.width, d = p.depth, h = p.storyHeight;
+  b.box('m3', [w + 0.3, 0.4, d + 0.3], [0, 0.2, 0]);
+  b.box('m0', [w, h, d], [0, 0.4 + h / 2, 0]);
+  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const z = -d / 2 + (d * (i + 1)) / 4; b.box('m3', [0.3, h, 0.4], [sx * (w / 2), 0.4 + h / 2, z]); }
+  { const rb = new Builder(); addGableRoof(rb, d, w, 0, p.roofPitch, p.overhang); b.addBuilder(rb, xf([0, 0.4 + h, 0], [0, Math.PI / 2, 0])); }
+  // addGableRoof ridge runs along X; rotate by building along z instead: rebuild via transform
+  const tw = w * 0.5, th = h * 1.5;
+  b.box('m0', [tw, th, tw], [0, 0.4 + th / 2, d / 2 + tw / 2 - 0.1]);
+  b.box('m3', [tw + 0.2, 0.2, tw + 0.2], [0, 0.4 + th, d / 2 + tw / 2 - 0.1]);
+  const bx = [0, 0.4 + th + 0.1, d / 2 + tw / 2 - 0.1];
+  b.cone('m1', tw * 0.78, tw * 2.2, 4, [bx[0], bx[1] + tw * 1.1, bx[2]], [0, Math.PI / 4, 0]);
+  b.box('m3', [0.08, 0.5, 0.08], [0, bx[1] + tw * 2.2 + 0.2, bx[2]]); b.box('m3', [0.3, 0.08, 0.08], [0, bx[1] + tw * 2.2 + 0.28, bx[2]]);
+  for (const s of [-1, 1]) { b.box('m3', [0.05, 1.5, 0.7], [s * (w / 2 + 0.02), 0.4 + h * 0.55, -d * 0.1]); b.cone('m3', 0.35, 0.5, 3, [s * (w / 2 + 0.02), 0.4 + h * 0.55 + 1.0, -d * 0.1], [0, 0, 0]); }
+  b.cyl('m2', 0.6, 0.6, 0.06, 10, [0, 0.4 + h * 0.75, -d / 2 - 0.02], [Math.PI / 2, 0, 0]);
+  b.box('m2', [1.2, 2.2, 0.1], [0, 1.5, d / 2 + tw - 0.1 + 0.02]);
+}
+
+function windmill(b, p, rng) {
+  const R0 = p.width / 2, h = p.storyHeight * p.stories, sg = Math.max(6, p.sides), R1 = R0 * 0.62;
+  b.add(lathe([[R0 * 1.1, 0], [R0 * 1.1, 0.4], [R0, 0.4], [R1, h]], sg, false), 'm0');
+  for (let i = 0; i < 3; i++) b.cyl('m3', lerp(R0, R1, (i + 1) / 4) * 1.04, lerp(R0, R1, (i + 1) / 4) * 1.04, 0.12, sg, [0, 0.4 + ((h - 0.4) * (i + 1)) / 4, 0]);
+  b.box('m2', [1.0, 2.0, 0.1], [0, 1.0, R0 * 0.99]);
+  for (let i = 0; i < 4; i++) { const y = 0.4 + (h - 0.4) * (0.25 + i * 0.18), a = i * 1.7; b.box('m3', [0.6, 0.8, 0.1], [Math.sin(a) * lerp(R0, R1, (y - 0.4) / h) * 0.97, y, Math.cos(a) * lerp(R0, R1, (y - 0.4) / h) * 0.97], [0, a, 0]); }
+  b.cone('m1', R1 * 1.35, R1 * 1.4, sg, [0, h + R1 * 0.7, 0]);
+  const hub = V(0, h + R1 * 0.35, R1 * 1.1);
+  b.cyl('m2', 0.22, 0.22, 0.6, 8, [hub.x, hub.y, hub.z - 0.1], [Math.PI / 2, 0, 0]);
+  const L = R0 * 3.0;
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU + 0.35, c = Math.cos(a), sn = Math.sin(a);
+    const at = (r, side = 0) => [hub.x + c * 0 - sn * r * -1 * 0 + (-sn) * r * 0 + (Math.cos(a + Math.PI / 2) * 0), hub.y, hub.z];
+    // arm lies in the XY plane of the hub, rotated by a around Z
+    const dir = V(-sn, c, 0);
+    const mid = V(hub.x, hub.y, hub.z + 0.3).addScaledVector(dir, L / 2);
+    b.box('m2', [0.16, L, 0.14], mid.toArray(), [0, 0, a]);
+    const sm = V(hub.x, hub.y, hub.z + 0.38).addScaledVector(dir, L * 0.58).addScaledVector(V(c, sn, 0), 0.38);
+    b.box('m3', [0.7, L * 0.7, 0.04], sm.toArray(), [0, 0, a]);
+    for (let k = 1; k < 5; k++) b.box('m2', [0.74, 0.04, 0.05], V(hub.x, hub.y, hub.z + 0.4).addScaledVector(dir, L * (0.23 + k * 0.1)).addScaledVector(V(c, sn, 0), 0.38).toArray(), [0, 0, a]);
+  }
+}
+
+function gatehouse(b, p) {
+  const w = p.width, d = p.depth, h = p.storyHeight * 1.6, gw = Math.min(3.2, w * 0.35), gh = Math.min(h * 0.75, 3.6);
+  const sw = (w - gw) / 2;
+  for (const s of [-1, 1]) {
+    b.box('m0', [sw, h, d], [s * (gw / 2 + sw / 2), h / 2, 0]);
+    b.box('m3', [sw + 0.2, 0.25, d + 0.2], [s * (gw / 2 + sw / 2), 0.125, 0]);
+    for (let k = 0; k < 2; k++) b.box('m3', [0.1, 0.9, 0.04], [s * (gw / 2 + sw / 2), h * 0.55 + k * 0.01, d / 2 + 0.02]);
+    b.cyl('m3', sw * 0.8, sw * 0.85, 0.3, 8, [s * (gw / 2 + sw / 2), h + 0.15, 0]);
+    b.cone('m1', sw * 0.85, sw * 1.2, 8, [s * (gw / 2 + sw / 2), h + 0.3 + sw * 0.6, 0]);
+  }
+  b.box('m0', [gw, h - gh, d], [0, gh + (h - gh) / 2, 0]);
+  const arch = new THREE.Shape(); arch.moveTo(-gw / 2, 0); arch.lineTo(gw / 2, 0); arch.lineTo(gw / 2, gh - gw / 2);
+  arch.absarc(0, gh - gw / 2, gw / 2, 0, Math.PI, false); arch.lineTo(-gw / 2, 0);
+  b.add(new THREE.ShapeGeometry(arch, 10).translate(0, 0, d / 2 + 0.02), 'm2');
+  b.add(new THREE.ShapeGeometry(arch, 10).rotateY(Math.PI).translate(0, 0, -d / 2 - 0.02), 'm2');
+  for (let i = -3; i <= 3; i++) b.box('m3', [0.06, gh, 0.06], [i * gw * 0.13, gh / 2, d / 2 - 0.2]);
+  for (let k = 1; k < 6; k++) b.box('m3', [gw, 0.05, 0.05], [0, gh * k / 6, d / 2 - 0.2]);
+  crenellations(b, [[-gw / 2, 0], [gw / 2, 0]], false, 'm0', 0.5, 0.55, d, h);
+}
+
+function well(b, p) {
+  const R = p.width / 2, sg = Math.max(8, p.sides), H = Math.min(0.9, p.height * 0.4);
+  b.add(lathe([[R * 1.15, 0], [R * 1.15, H], [R * 0.78, H], [R * 0.78, 0.02]], sg, false), 'm0');
+  b.add(new THREE.CircleGeometry(R * 0.78, sg).rotateX(-Math.PI / 2), 'm3', xf([0, H * 0.55, 0]));
+  for (let i = 0; i < sg; i++) { const a = (i / sg) * TAU; b.box('m3', [R * 0.4, 0.07, R * 0.5], [Math.cos(a) * R * 0.97, H + 0.03, Math.sin(a) * R * 0.97], [0, -a + Math.PI / 2, 0]); }
+  const ph = p.height;
+  for (const s of [-1, 1]) b.box('m2', [0.12, ph - H, 0.12], [s * R * 1.0, H + (ph - H) / 2, 0]);
+  const ry = ph - 0.2;
+  b.cyl('m2', 0.06, 0.06, R * 2.0, 8, [0, ph - H * 0.35, 0], [0, 0, Math.PI / 2]);
+  b.cyl('m3', 0.02, 0.02, ph - H * 0.35 - H - 0.25, 4, [0.1, (ph - H * 0.35 + H + 0.25) / 2, 0]);
+  b.cyl('m2', 0.17, 0.14, 0.26, 8, [0.1, H + 0.2, 0]);
+  const rf = p.roofPitch ? 0 : 0;
+  b.add(new THREE.ConeGeometry(R * 1.9, 0.7, 4, 1), 'm1', xf([0, ph + 0.3, 0], [0, Math.PI / 4, 0]));
+}
+
+function bridge(b, p) {
+  const L = p.depth, W = p.width, H = p.height, n = 14;
+  // arched deck along Z
+  for (let i = 0; i < n; i++) {
+    const t0 = i / n, t1 = (i + 1) / n, z0 = -L / 2 + L * t0, z1 = -L / 2 + L * t1;
+    const y = (t) => H * Math.sin(Math.PI * t) * 0.9;
+    const zc = (z0 + z1) / 2, yc = (y(t0) + y(t1)) / 2, ang = Math.atan2(y(t1) - y(t0), z1 - z0);
+    const len = Math.hypot(z1 - z0, y(t1) - y(t0)) + 0.04;
+    b.box('m3', [W, 0.35, len], [0, yc + 0.5 * 0 - 0.17 + 0.3, zc], [-ang, 0, 0]);
+    for (const s of [-1, 1]) b.box('m0', [0.35, 0.8, len], [s * (W / 2 - 0.17), yc + 0.55, zc], [-ang, 0, 0]);
+    b.box('m0', [W - 0.7, yc + 0.05, len * 0.9], [0, (yc - 0.2) / 2 + 0.1, zc]);
+  }
+  for (const s of [-1, 1]) { b.box('m3', [0.5, H * 0.5 + 0.6, 0.5], [s * (W / 2 - 0.17), (H * 0.5 + 0.6) / 2 + 0.2, -L / 2 - 0.0]); b.box('m3', [0.5, H * 0.5 + 0.6, 0.5], [s * (W / 2 - 0.17), (H * 0.5 + 0.6) / 2 + 0.2, L / 2]); }
+  b.box('m3', [W + 0.6, 0.5, 1.2], [0, 0.25, -L / 2 - 0.2]); b.box('m3', [W + 0.6, 0.5, 1.2], [0, 0.25, L / 2 + 0.2]);
+}
+
+function tent(b, p) {
+  const w = p.width, d = p.depth, h = p.height;
+  const hw = w / 2, hd = d / 2;
+  const roof = new THREE.Shape(); roof.moveTo(-hw, 0); roof.lineTo(0, h); roof.lineTo(hw, 0); roof.closePath();
+  const g = new THREE.ExtrudeGeometry(roof, { depth: d, bevelEnabled: false }); g.translate(0, 0, -hd);
+  b.add(g, 'm1', xf([0, 0.02, 0]));
+  b.box('m3', [w + 0.4, 0.04, d + 0.4], [0, 0.02, 0]);
+  const slope = Math.atan2(h, hw), sl = Math.hypot(hw, h);
+  for (let i = 0; i < 6; i++) { const z = -hd + (d * i) / 5; for (const s of [-1, 1]) b.box('m2', [0.04, sl, 0.04], [s * hw / 2, h / 2, z], [0, 0, -s * (Math.PI / 2 - slope)]); }
+  b.box('m2', [0.08, 0.08, d + 0.5], [0, h + 0.04, 0]);
+  for (const s of [-1, 1]) { b.cyl('m2', 0.04, 0.04, h + 0.5, 6, [0, (h + 0.5) / 2, s * (hd + 0.25)]); b.cone('m3', 0.14, 0.3, 4, [0, h + 0.55, s * (hd + 0.25)]); }
+  for (let i = 0; i < 4; i++) { const s = i < 2 ? -1 : 1, t = i % 2 ? -1 : 1; b.cone('m2', 0.03, 0.4, 4, [t * (hw + 0.4), 0.1, s * hd * 0.8], [0, 0, t * 0.9]); }
+  b.add(new THREE.PlaneGeometry(w * 0.3, h * 0.7).translate(0, h * 0.35, hd + 0.015), 'm2'); // door flap
+  b.add(new THREE.PlaneGeometry(w * 0.3, h * 0.7).rotateY(Math.PI).translate(0, h * 0.35, -hd - 0.015), 'm2');
+}
+
+function fence(b, p, rng) {
+  const L = p.width, H = p.height, n = Math.max(2, Math.round(L / 1.5));
+  for (let i = 0; i <= n; i++) { const x = -L / 2 + (L * i) / n; b.box('m2', [0.12, H * 1.1, 0.12], [x, H * 0.55, 0]); b.cone('m2', 0.085, 0.12, 4, [x, H * 1.1 + 0.06, 0], [0, Math.PI / 4, 0]); }
+  for (const y of [H * 0.35, H * 0.8]) b.box('m1', [L, 0.1, 0.06], [0, y, 0.06]);
+  const k = Math.round(L / 0.22);
+  for (let i = 0; i < k; i++) { const x = -L / 2 + 0.11 + (L - 0.22) * (i / Math.max(1, k - 1)); const hh = H * rng.range(0.92, 1.0); b.box('m1', [0.14, hh, 0.04], [x, hh / 2 + 0.05, -0.02]); b.box('m1', [0.14, 0.04, 0.04], [x, hh + 0.07, -0.02]); }
+}
+
+function watchtower(b, p) {
+  const w = p.width, H = p.height, top = H;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.limb('m2', V(sx * w * 0.6, 0, sz * w * 0.6), V(sx * w * 0.42, H, sz * w * 0.42), 0.1, 0.08, 6, false);
+  for (let k = 1; k <= 3; k++) { const y = (H * k) / 4, ww = lerp(w * 0.6, w * 0.42, y / H) * 2; for (const s of [-1, 1]) { b.box('m2', [ww, 0.1, 0.08], [0, y, s * ww / 2]); b.box('m2', [0.08, 0.1, ww], [s * ww / 2, y, 0]); } b.box('m2', [ww * 1.3, 0.06, 0.06], [0, y - H / 8, ww / 2], [0, 0, 0.6]); }
+  const pw = w * 1.15;
+  b.box('m1', [pw * 1.05, 0.15, pw * 1.05], [0, top, 0]);
+  for (const s of [-1, 1]) { b.box('m2', [pw, 0.9, 0.08], [0, top + 0.6, s * pw / 2]); b.box('m2', [0.08, 0.9, pw], [s * pw / 2, top + 0.6, 0]); }
+  const lh = 1.6;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box('m2', [0.1, lh, 0.1], [sx * pw / 2, top + 0.075 + lh / 2, sz * pw / 2]);
+  b.cone('m1', pw * 0.95, 1.1, 4, [0, top + lh + 0.65, 0], [0, Math.PI / 4, 0]);
+  b.box('m2', [0.06, 1.6, 0.06], [pw / 2 + 0.3, top + 1.2, 0]); b.box('m3', [0.5, 0.3, 0.02], [pw / 2 + 0.55, top + 1.85, 0]);
+  const ang = Math.atan2(H, w * 0.5);
+  for (let i = 0; i < Math.round(H / 0.35); i++) b.box('m2', [0.4, 0.04, 0.05], [0, 0.2 + i * 0.35, w * 0.52 - (i * 0.35 / H) * w * 0.1 + 0.05]);
+  for (const s of [-1, 1]) b.box('m2', [0.05, H + 0.3, 0.05], [s * 0.22, H / 2, w * 0.54 - 0.04], [0.0, 0, 0]);
+}
+
+function lighthouse(b, p) {
+  const R0 = p.width / 2, H = p.storyHeight * p.stories, sg = Math.max(8, p.sides), R1 = R0 * 0.6;
+  b.cyl('m3', R0 * 1.6, R0 * 1.8, 0.8, sg, [0, 0.4, 0]);
+  const bands = 6;
+  for (let i = 0; i < bands; i++) {
+    const t0 = i / bands, t1 = (i + 1) / bands;
+    b.cyl('m' + (i % 2 ? '1' : '0'), lerp(R0, R1, t1), lerp(R0, R1, t0), (H * 0.98) / bands, sg, [0, 0.8 + (H * 0.98 * (i + 0.5)) / bands, 0]);
+  }
+  const y0 = 0.8 + H * 0.98;
+  b.cyl('m3', R1 * 1.5, R1 * 1.25, 0.25, sg, [0, y0 + 0.12, 0]);
+  for (let i = 0; i < sg; i++) { const a = (i / sg) * TAU; b.box('m3', [0.07, 0.8, 0.07], [Math.cos(a) * R1 * 1.45, y0 + 0.65, Math.sin(a) * R1 * 1.45]); }
+  b.cyl('m3', R1 * 1.5, R1 * 1.5, 0.07, sg, [0, y0 + 1.05, 0]);
+  b.cyl('m3', R1 * 0.85, R1 * 0.85, 1.1, sg, [0, y0 + 0.8, 0], [0, 0, 0], false);
+  b.cyl('m1', R1 * 0.5, R1 * 0.5, 1.0, sg, [0, y0 + 0.78, 0]);
+  b.cone('m1', R1 * 1.2, R1 * 1.0, sg, [0, y0 + 1.82, 0]);
+  b.sphere('m3', 0.14, 8, 6, [0, y0 + 2.4, 0]);
+  b.box('m2', [1.0, 2.0, 0.1], [0, 1.8, R0 * 0.99 + 0.0]);
+  for (let i = 0; i < 3; i++) { const a = 0.3 + i * 1.9, y = 0.8 + H * (0.25 + i * 0.25), r = lerp(R0, R1, (y - 0.8) / H); b.box('m3', [0.5, 0.7, 0.1], [Math.sin(a) * r * 0.97, y, Math.cos(a) * r * 0.97], [0, a, 0]); }
+}
+
+const EXTRA = { barn, windmill, gatehouse, well, bridge, chapel, tent, fence, watchtower, lighthouse };
