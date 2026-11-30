@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp } from './utils.js';
 
 // Each preset has 4 slots: [hex, roughness, metalness, emissive]
-const ALL = ['weapons', 'armor', 'clothing', 'buildings', 'terrain'];
+const ALL = ['weapons', 'armor', 'clothing', 'buildings', 'terrain', 'characters'];
 export const PALETTES = [
   { id: 'steel-leather', name: 'Forged Steel & Leather', cats: ['weapons', 'armor', 'clothing'],
     slots: [['#aeb7c2', 0.38, 0.9], ['#5b3d28', 0.85, 0], ['#b08d4a', 0.4, 0.85], ['#c43a3a', 0.25, 0.1, 0.15]] },
@@ -35,6 +35,20 @@ export const PALETTES = [
     slots: [['#c9a272', 0.95, 0], ['#6f8a4a', 0.9, 0], ['#a8552e', 0.9, 0], ['#e5c86a', 0.6, 0]] },
   { id: 'fairy-grove', name: 'Fairy Mushroom Grove', cats: ['terrain'],
     slots: [['#6a4a3a', 0.95, 0], ['#d93a3a', 0.7, 0], ['#efe6cf', 0.85, 0], ['#fff7e0', 0.6, 0, 0.15]] },
+  { id: 'char-fair', name: 'Fair Skin / Chestnut Hair', cats: ['characters'],
+    slots: [['#f0c8a4', 0.8, 0], ['#5a3a22', 0.7, 0], ['#6b7a4a', 0.9, 0], ['#5a3d28', 0.8, 0]] },
+  { id: 'char-tan', name: 'Tan Skin / Black Hair', cats: ['characters'],
+    slots: [['#d29a6a', 0.8, 0], ['#1d1a1a', 0.6, 0], ['#a64a3a', 0.9, 0], ['#3a2a20', 0.8, 0]] },
+  { id: 'char-brown', name: 'Deep Brown Skin / Dark Hair', cats: ['characters'],
+    slots: [['#8a5a3a', 0.8, 0], ['#15110f', 0.6, 0], ['#d8b24a', 0.9, 0], ['#3a2a20', 0.8, 0]] },
+  { id: 'char-dark', name: 'Dark Skin / Silver Hair', cats: ['characters'],
+    slots: [['#5a3a2a', 0.8, 0], ['#c9cdd4', 0.6, 0], ['#3a5a8a', 0.9, 0], ['#2a1f1a', 0.8, 0]] },
+  { id: 'char-pale-red', name: 'Pale Skin / Red Hair', cats: ['characters'],
+    slots: [['#f7dccb', 0.8, 0], ['#b5441f', 0.65, 0], ['#3f6a4a', 0.9, 0], ['#4a3424', 0.8, 0]] },
+  { id: 'char-elf', name: 'Moonlit Elf / Platinum', cats: ['characters'],
+    slots: [['#ecd9c8', 0.75, 0], ['#e8e4d0', 0.55, 0], ['#3a6a5a', 0.85, 0], ['#8a6a3a', 0.6, 0.4]] },
+  { id: 'char-orc', name: 'Green Skin / Black Hair', cats: ['characters'],
+    slots: [['#6d9a52', 0.85, 0], ['#1d1a14', 0.7, 0], ['#7a3a22', 0.95, 0], ['#3a2a20', 0.8, 0]] },
 ];
 
 export const presetsFor = (cat) => PALETTES.filter((p) => p.cats.includes(cat));
