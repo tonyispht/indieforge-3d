@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:offline": "node scripts/build-offline.mjs",
     "preview": "vite preview --host",
     "test": "node test/smoke.mjs"
   },
@@ -17,5 +18,6 @@
     "vite": "^8.4.0"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "license": "MIT"
 }
