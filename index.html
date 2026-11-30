@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IndieForge 3D — Procedural Asset Suite</title>
+  <meta name="description" content="Procedural 3D asset generator for indie game developers. Weapons, armor, clothing, buildings and terrain, exported as game-ready .GLB. Runs 100% in your browser." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e8963a'/%3E%3Cpath d='M9 22L16 7l7 15-7-4z' fill='%23161a21'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="viewport"></canvas>
+    <header id="topbar">
+      <div class="brand"><span class="logo"></span><b>IndieForge</b><i>3D</i></div>
+      <nav id="tabs" role="tablist" aria-label="Asset category"></nav>
+      <button id="panelToggle" class="ghost" aria-label="Toggle control panel">Controls</button>
+    </header>
+    <aside id="panel">
+      <div id="panelScroll"></div>
+      <footer id="exportBar">
+        <button id="btnGLB" class="primary">Download .GLB</button>
+        <button id="btnZip" class="secondary">Batch Export 5 Variations (.ZIP)</button>
+      </footer>
+    </aside>
+    <section id="stats" aria-live="polite"></section>
+    <div id="viewBar">
+      <label class="chip"><input type="checkbox" id="tGrid" checked /> 1m Grid</label>
+      <label class="chip"><input type="checkbox" id="tWire" /> Wireframe</label>
+      <label class="chip"><input type="checkbox" id="tHuman" checked /> 1.8m Human</label>
+      <button id="btnFrame" class="chip btn" title="Frame asset (F)">Frame</button>
+    </div>
+    <div id="toast" role="status"></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
