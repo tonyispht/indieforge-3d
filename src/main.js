@@ -154,13 +154,15 @@ function regenerate({ frame = false } = {}) {
   display.clear();
   disposeAsset(current);
   current = a;
+  // reset viewer-only offsets first so the stats box is measured in asset space
+  display.position.set(0, 0, 0);
+  human.position.set(0, 0, 0);
   display.add(a.group);
+  display.updateMatrixWorld(true); // refresh world matrices before measuring
   const s = stats(a.group);
   lastStats = s;
   // reference placement (viewer only)
   const ref = GENERATORS[cat].reference;
-  display.position.set(0, 0, 0);
-  human.position.set(0, 0, 0);
   if (ref === 'hand') display.position.set(-0.395, 0.8, 0.03);
   else if (ref === 'beside') human.position.set(-(s.size.x / 2 + 0.9), 0, 0);
   human.visible = state.view.human;
