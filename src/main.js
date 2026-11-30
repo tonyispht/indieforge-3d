@@ -165,7 +165,8 @@ function regenerate({ frame = false } = {}) {
   const ref = GENERATORS[cat].reference;
   if (ref === 'hand') display.position.set(-0.395, 0.8, 0.03);
   else if (ref === 'beside') human.position.set(-(s.size.x / 2 + 0.9), 0, 0);
-  human.visible = state.view.human;
+  human.visible = state.view.human && ref !== 'none';
+  applyEnvironment();
   rebuildWire();
   updateShadow(s);
   renderStats();
@@ -184,7 +185,70 @@ function rebuildWire() {
   });
 }
 
+// ---- viewer-only lighting environments (never exported)
+const SKY = {
+  day: { top: '#5fa0e8', hor: '#cfe6ff', fog: 0xcfe6ff, hemi: [0xcfe6ff, 0x6a7a55, 0.95], sun: [0xfff4e0, 3.2], elev: 52, az: 35, fill: 0.35, exp: 1.0 },
+  golden: { top: '#6a86c8', hor: '#f7bf8a', fog: 0xf0b890, hemi: [0xffd9b0, 0x4a4030, 0.6], sun: [0xffb066, 3.6], elev: 17, az: 55, fill: 0.3, exp: 1.05 },
+  dusk: { top: '#2a2f66', hor: '#e8825a', fog: 0x7a5a78, hemi: [0x8a8ac8, 0x2a2a3a, 0.55], sun: [0xff8a5a, 2.0], elev: 8, az: 70, fill: 0.25, exp: 1.1 },
+  night: { top: '#03060f', hor: '#16203c', fog: 0x0b1226, hemi: [0x3a4a8a, 0x101018, 0.45], sun: [0xaac4ff, 1.1], elev: 38, az: 30, fill: 0.15, exp: 1.2 },
+};
+const sunDir = new THREE.Vector3(0.7, 1.2, 0.9).normalize();
+let envMode = 'studio';
+const studioBg = new THREE.Color(0x12151b);
+function skyTexture(top, hor) {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, top); gr.addColorStop(0.62, hor); gr.addColorStop(1, hor);
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function applyEnvironment() {
+  const cat = state.category;
+  const isScene = GENERATORS[cat].reference === 'none';
+  if (scene.background && scene.background.isTexture) scene.background.dispose();
+  if (!isScene) {
+    if (envMode !== 'studio') {
+      scene.background = studioBg; scene.fog = null;
+      hemi.color.set(0xcfdcff); hemi.groundColor.set(0x2a2622); hemi.intensity = 0.75;
+      key.color.set(0xfff0dc); key.intensity = 2.4; fill.intensity = 0.8; rim.intensity = 1.2;
+      renderer.toneMappingExposure = 1.05; scene.environmentIntensity = 0.55;
+      grid.visible = state.view.grid; floor.visible = true;
+      key.shadow.mapSize.set(1024, 1024); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+      envMode = 'studio';
+    }
+    return;
+  }
+  const mode = state.params[cat].timeOfDay || 'golden';
+  const e = SKY[mode] || SKY.golden;
+  scene.background = skyTexture(e.top, e.hor);
+  const size = state.params[cat].size || 64;
+  scene.fog = new THREE.Fog(e.fog, size * 0.9, size * 4.2);
+  hemi.color.set(e.hemi[0]); hemi.groundColor.set(e.hemi[1]); hemi.intensity = e.hemi[2];
+  key.color.set(e.sun[0]); key.intensity = e.sun[1];
+  fill.intensity = e.fill; rim.intensity = mode === 'night' ? 0.1 : 0.25;
+  renderer.toneMappingExposure = e.exp; scene.environmentIntensity = mode === 'night' ? 0.1 : 0.22;
+  const el = e.elev * Math.PI / 180, az = e.az * Math.PI / 180;
+  sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
+  grid.visible = false; floor.visible = false;
+  if (envMode !== 'scene') { key.shadow.mapSize.set(4096, 4096); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } }
+  envMode = 'scene';
+}
+
 function updateShadow(s) {
+  if (GENERATORS[state.category].reference === 'none') {
+    const r = Math.max(s.size.x, s.size.z) * 0.62;
+    const cam = key.shadow.camera;
+    cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r;
+    cam.near = 1; cam.far = r * 6;
+    cam.updateProjectionMatrix();
+    const c = s.box.getCenter(new THREE.Vector3());
+    key.position.copy(c).addScaledVector(sunDir, r * 2.6);
+    key.target.position.copy(c);
+    key.target.updateMatrixWorld();
+    key.shadow.bias = -0.0004; key.shadow.normalBias = 0.05;
+    return;
+  }
+  key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02;
   const r = Math.max(s.size.x, s.size.y, s.size.z, 1.8) * 0.9 + 1;
   const cam = key.shadow.camera;
   cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r;
@@ -202,7 +266,7 @@ function frameAsset() {
   if (state.view.human && GENERATORS[state.category].reference !== 'overlay') b.union(new THREE.Box3().setFromObject(human));
   const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
   const radius = Math.max(sz.length() * 0.5, 0.15);
-  const dist = radius / Math.sin((camera.fov * Math.PI) / 360) * 1.05;
+  const dist = radius / Math.sin((camera.fov * Math.PI) / 360) * (GENERATORS[state.category].reference === 'none' ? 0.8 : 1.05);
   const dir = new THREE.Vector3(0.45, 0.28, 1).normalize();
   camera.position.copy(c).addScaledVector(dir, dist);
   camera.near = Math.max(0.01, dist / 200);
@@ -297,7 +361,7 @@ function renderPanel() {
   const main = vis.filter((d) => !d.advanced), adv = vis.filter((d) => d.advanced);
   const secParams = section(`${g.label} Parameters`, ...main.map((d) => control(d, params, onP)));
   if (adv.length) secParams.append(el('details', { class: 'adv' }, el('summary', {}, 'Advanced'), ...adv.map((d) => control(d, params, onP))));
-  const originNote = { hand: 'Origin: hand-grip centre', overlay: 'Origin: humanoid space (feet, y=0)', beside: 'Origin: bottom-centre (y=0)' }[g.reference];
+  const originNote = { hand: 'Origin: hand-grip centre', overlay: 'Origin: humanoid space (feet, y=0)', beside: 'Origin: bottom-centre (y=0)', none: 'Origin: scene centre at ground level (y=0)' }[g.reference];
   secParams.append(el('p', { class: 'note' }, originNote));
 
   // --- palette & material
@@ -467,7 +531,7 @@ $('btnZip').addEventListener('click', batchExport);
 $('btnFrame').addEventListener('click', frameAsset);
 $('tGrid').addEventListener('change', (e) => { state.view.grid = e.target.checked; grid.visible = e.target.checked; requestRender(); });
 $('tWire').addEventListener('change', (e) => { state.view.wire = e.target.checked; rebuildWire(); requestRender(); });
-$('tHuman').addEventListener('change', (e) => { state.view.human = e.target.checked; human.visible = e.target.checked; requestRender(); });
+$('tHuman').addEventListener('change', (e) => { state.view.human = e.target.checked; human.visible = e.target.checked && GENERATORS[state.category].reference !== 'none'; requestRender(); });
 $('panelToggle').addEventListener('click', () => document.getElementById('app').classList.toggle('panel-hidden'));
 window.addEventListener('keydown', (e) => {
   if (e.target.matches('input[type=text],input[type=number],select')) return;

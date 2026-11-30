@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp } from './utils.js';
 
 // Each preset has 4 slots: [hex, roughness, metalness, emissive]
-const ALL = ['weapons', 'armor', 'clothing', 'buildings', 'terrain', 'characters'];
+const ALL = ['weapons', 'armor', 'clothing', 'buildings', 'terrain', 'characters', 'scene'];
 export const PALETTES = [
   { id: 'steel-leather', name: 'Forged Steel & Leather', cats: ['weapons', 'armor', 'clothing'],
     slots: [['#aeb7c2', 0.38, 0.9], ['#5b3d28', 0.85, 0], ['#b08d4a', 0.4, 0.85], ['#c43a3a', 0.25, 0.1, 0.15]] },
@@ -49,6 +49,14 @@ export const PALETTES = [
     slots: [['#ecd9c8', 0.75, 0], ['#e8e4d0', 0.55, 0], ['#3a6a5a', 0.85, 0], ['#8a6a3a', 0.6, 0.4]] },
   { id: 'char-orc', name: 'Green Skin / Black Hair', cats: ['characters'],
     slots: [['#6d9a52', 0.85, 0], ['#1d1a14', 0.7, 0], ['#7a3a22', 0.95, 0], ['#3a2a20', 0.8, 0]] },
+  { id: 'scene-meadow', name: 'Summer Meadow', cats: ['scene'],
+    slots: [['#6fa14a', 0.95, 0], ['#7a5a3a', 0.95, 0], ['#5b4332', 0.9, 0], ['#4d8a3a', 0.9, 0], ['#8d8a82', 0.95, 0], ['#e8dcc0', 0.95, 0], ['#b5532f', 0.85, 0], ['#3a8fc8', 0.15, 0.1]] },
+  { id: 'scene-autumn', name: 'Autumn Valley', cats: ['scene'],
+    slots: [['#9a9a4a', 0.95, 0], ['#6a4a34', 0.95, 0], ['#5a3d2c', 0.9, 0], ['#d9822a', 0.9, 0], ['#8a857c', 0.95, 0], ['#eadfc4', 0.95, 0], ['#8a3a22', 0.85, 0], ['#4a7fa8', 0.15, 0.1]] },
+  { id: 'scene-winter', name: 'Winter Frost', cats: ['scene'],
+    slots: [['#eef3f8', 0.9, 0], ['#8a7a6a', 0.95, 0], ['#4a3a30', 0.9, 0], ['#2f5a45', 0.9, 0], ['#9aa4ac', 0.95, 0], ['#d8d4cc', 0.95, 0], ['#5a6a7a', 0.85, 0], ['#9fd0e8', 0.1, 0.1]] },
+  { id: 'scene-desert', name: 'Desert Oasis', cats: ['scene'],
+    slots: [['#d8b878', 0.95, 0], ['#a8854e', 0.95, 0], ['#6a4a2a', 0.9, 0], ['#7a8a3a', 0.9, 0], ['#c09a6a', 0.95, 0], ['#e8d4a8', 0.95, 0], ['#a8552e', 0.85, 0], ['#4aa8b8', 0.15, 0.1]] },
 ];
 
 export const presetsFor = (cat) => PALETTES.filter((p) => p.cats.includes(cat));
@@ -71,7 +79,7 @@ export function makeMaterials(preset, colors, { roughBias = 0, metalBias = 0, gl
       m.emissive = new THREE.Color(color);
       m.emissiveIntensity = clamp(em, 0, 2);
     }
-    m.name = (names[i] || ['Primary', 'Secondary', 'Accent', 'Detail'][i]).replace(/[^A-Za-z0-9]+/g, '_');
+    m.name = (names[i] || ['Primary', 'Secondary', 'Accent', 'Detail'][i] || 'Slot' + i).replace(/[^A-Za-z0-9]+/g, '_');
     mats['m' + i] = m;
   });
   return mats;
